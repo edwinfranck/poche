@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" id="vp" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Poche, ta carte de contacts</title>
 <meta name="claude:search" content="Poche est une app mobile pour créer sa carte de contacts : nom, numéro avec indicatif et drapeau, mail et réseaux sociaux avec leurs logos, et un aperçu de carte animé. On la partage par un QR code contact qui marche sans internet ou par un lien qui contient toutes les infos. Ressemble à Linktree ou à une carte de visite numérique, en plus simple et sans compte.">
 <meta name="theme-color" content="#ff5436">
@@ -11,12 +11,19 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Poche">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
 <style>
+/* police embarquée : l'app ne dépend d'aucun serveur extérieur, même au premier lancement */
+@font-face{font-family:Outfit;font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/outfit-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Outfit;font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/outfit-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121014);--soft:light-dark(#f4f2ef,#1f1c22);--line:light-dark(#e7e3de,#2f2b34);--ink:light-dark(#16141a,#f5f2ee);--mute:light-dark(#6b6670,#a8a2ad);--tom:#ff5436;--lem:#ffd84d;--ez:cubic-bezier(.2,.9,.25,1.15);--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r:18px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+html{overscroll-behavior-y:contain;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;overscroll-behavior-y:contain;touch-action:manipulation}
+/* installée, l'app se comporte comme une app : ni loupe, ni sélection, ni zoom accidentel */
+@media (display-mode:standalone){body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+:root.pwa body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 h1,h2,h3{line-height:1.08;margin:0;font-weight:800;letter-spacing:-.02em}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
@@ -34,11 +41,14 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <style>
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 var(--s4);padding-top:env(safe-area-inset-top);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.03em}
-.saved{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;transition:opacity .3s}
-.saved i{width:8px;height:8px;border-radius:50%;background:#1fae55}
+.hact{display:flex;align-items:center;gap:var(--s2)}
+.thm{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink);transition:transform .25s var(--ez),background .2s}
+.thm:active{transform:scale(.9)}
+.thm svg{transition:transform .45s var(--ez)}
+.thm:hover svg{transform:rotate(25deg)}
 .inst{display:inline-flex;align-items:center;gap:var(--s2);min-height:40px;padding:0 16px 0 12px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14.5px;animation:pop .5s var(--ez) both;transition:transform .2s var(--ez)}
 .inst:active{transform:scale(.94)}
-.inst[hidden],.saved[hidden]{display:none}
+.inst[hidden]{display:none}
 .scr{display:none;animation:scrin .45s var(--ez)}
 .scr.on{display:block}
 @keyframes scrin{from{opacity:0;transform:translateY(14px)}}
@@ -47,8 +57,10 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-
 </style>
 <header>
   <div class="logo"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="5" width="24" height="22" rx="8" fill="#ff5436"/><path d="M3 12h24" stroke="#16141a" stroke-width="3"/><circle cx="15" cy="19" r="3" fill="#ffd84d"/></svg>poche</div>
-  <div class="saved" id="saved"><i></i>Gardé sur ton téléphone</div>
-  <button class="inst" id="instBtn" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Installer</button>
+  <div class="hact">
+    <button class="thm" id="thmBtn" aria-label="Changer le thème"></button>
+    <button class="inst" id="instBtn" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Installer</button>
+  </div>
 </header>
 
 <!-- ========== Créer ========== -->
@@ -128,9 +140,8 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-
 .demo:active{transform:scale(.94)}
 .demoh{text-align:center;position:relative;z-index:1}
 .sw{grid-template-columns:repeat(8,minmax(0,1fr))}
-.swc{width:100%;aspect-ratio:1;border-radius:30%;position:relative;display:grid;place-items:center;cursor:pointer;background:conic-gradient(from .25turn,#ff5436,#ffd84d,#0e8f7e,#1f5eff,#ff86c0,#ff5436);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);transition:transform .25s var(--ez)}
-.swc input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
-.swc svg{width:52%;height:52%;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));pointer-events:none}
+.swc{width:100%;aspect-ratio:1;border-radius:30%;position:relative;display:grid;place-items:center;background:conic-gradient(from .25turn,#ff5436,#ffd84d,#0e8f7e,#1f5eff,#ff86c0,#ff5436);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);transition:transform .25s var(--ez)}
+.swc svg{width:52%;height:52%;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));pointer-events:none;transition:opacity .2s}
 .swc[aria-pressed=true]{transform:scale(1.06);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
 .skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .skin{display:grid;justify-items:center;gap:var(--s2);padding:10px 4px;border-radius:var(--r);background:var(--soft);font-size:12.5px;font-weight:600;border:2px solid transparent;transition:transform .2s var(--ez),border-color .2s}
@@ -212,6 +223,21 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-
 .sitem:active{transform:scale(.9)}
 .sitem .lg{--z:42px}
 .sheet.ssheet{height:auto;max-height:80vh}
+.sheet.csheet{height:auto;max-height:88vh}
+.cwrap{padding:0 var(--s4) calc(20px + env(safe-area-inset-bottom));display:grid;gap:18px;overflow:auto}
+.cprev{border-radius:22px;padding:16px;display:flex;align-items:center;gap:var(--s3);transition:background .2s,color .2s}
+.cprev .av{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:19px;flex:none;transition:.2s}
+.cprev .tx{display:grid;gap:1px;min-width:0}
+.cprev b{font-size:16.5px;line-height:1.2}
+.cprev small{font-size:13px;opacity:.75}
+.cprev .hex{margin-left:auto;font-weight:700;font-size:13px;letter-spacing:.05em;padding:7px 11px;border-radius:99px;flex:none;font-variant-numeric:tabular-nums}
+.rlab{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:7px}
+.rail{position:relative;height:30px;border-radius:99px;touch-action:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.rail i{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.4),inset 0 0 0 1px rgba(0,0,0,.08);pointer-events:none;transition:transform .15s var(--ez)}
+.rail:active i,.rail:focus-visible i{transform:scale(1.2)}
+.cpre{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.cpre button{width:100%;aspect-ratio:1;border-radius:32%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);transition:transform .2s var(--ez)}
+.cpre button:active{transform:scale(.86)}
 </style>
 <section class="scr" id="s-share">
   <div class="shr" id="shareReady">
@@ -401,6 +427,18 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-
 .co span.d{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
 .clist h4{margin:var(--s3) var(--s3) 4px;font-size:13px;color:var(--mute);font-weight:700}
 </style>
+<div class="sheet csheet" id="csheet" role="dialog" aria-modal="true" aria-labelledby="cT">
+  <div class="sh-top"><div class="grab"></div><h3 id="cT">Ta couleur</h3></div>
+  <div class="cwrap">
+    <div class="cprev" id="cprev"><span class="av" id="cav"></span><span class="tx"><b>Ta carte</b><small>Aperçu en direct</small></span><span class="hex" id="chex"></span></div>
+    <div><div class="rlab">Teinte</div><div class="rail" id="railH" role="slider" tabindex="0" aria-label="Teinte" aria-valuemin="0" aria-valuemax="360"><i></i></div></div>
+    <div><div class="rlab">Intensité</div><div class="rail" id="railS" role="slider" tabindex="0" aria-label="Intensité" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <div><div class="rlab">Clarté</div><div class="rail" id="railL" role="slider" tabindex="0" aria-label="Clarté" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <div><div class="rlab">Des couleurs qui rendent bien</div><div class="cpre" id="cpre"></div></div>
+    <button class="ok" id="cOk">C'est cette couleur</button>
+  </div>
+</div>
+
 <div class="sheet ssheet" id="ssheet" role="dialog" aria-modal="true" aria-labelledby="sT">
   <div class="sh-top"><div class="grab"></div><h3 id="sT">Partager ma carte</h3></div>
   <div class="slist" id="slist"></div>
@@ -2862,7 +2900,7 @@ const drawRows = () => { $('rows').innerHTML = S.l.map(rowHTML).join(''); };
 function drawSw() {
   const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
   $('sw').innerHTML = COLORS.map(([c], i) => `<button style="background:${c}" aria-label="Couleur ${i + 1}" aria-pressed="false" data-c="${i}"></button>`).join('')
-    + `<label class="swc" id="swc" aria-pressed="false" title="Ma couleur">${plus}<input type="color" id="swPick" aria-label="Choisir ma couleur"></label>`;
+    + `<button class="swc" id="swc" aria-pressed="false" aria-label="Choisir ma couleur">${plus}</button>`;
   syncSw();
 }
 function syncSw() {
@@ -2873,7 +2911,6 @@ function syncSw() {
   w.style.backgroundImage = perso ? 'none' : '';
   w.style.backgroundColor = perso ? S.c : '';
   w.querySelector('svg').style.opacity = perso ? '0' : '1';
-  if (!perso) $('swPick').value = '#7c5cff';
 }
 function drawSkins() {
   $('skins').innerHTML = SKINS.map(k => `<button class="skin" data-s="${k.k}" aria-pressed="false"><span class="pv" data-skin="${k.k}"><i></i><i></i><i></i></span>${k.n}</button>`).join('');
@@ -2895,7 +2932,6 @@ const drawMainCC = () => { $('ccMain').innerHTML = ccHTML(S.pc); };
 function save() {
   try { localStorage.setItem('poche-card-v2', JSON.stringify(S)); } catch (e) {}
   window.claude?.hot?.snapshot?.(() => ({S, tab}));
-  const sv = $('saved'); sv.style.opacity = .3; setTimeout(() => sv.style.opacity = 1, 200);
 }
 let saveT; const soon = () => { clearTimeout(saveT); saveT = setTimeout(save, 300); };
 
@@ -2918,7 +2954,7 @@ function openCC(t, el) {
 let ccEl = null;
 /* une seule sortie pour les trois feuilles : pays, installation, partage */
 function shutSheets() {
-  ['sheet', 'isheet', 'ssheet'].forEach(i => $(i).classList.remove('on'));
+  ['sheet', 'isheet', 'ssheet', 'csheet'].forEach(i => $(i).classList.remove('on'));
   $('veil').classList.remove('on');
   document.querySelectorAll('.cc.open').forEach(x => x.classList.remove('open'));
 }
@@ -3086,6 +3122,77 @@ async function shareImage() {
   dl(b, qrName()); toast('QR code enregistré en image');
 }
 
+/* ---------- choisir sa couleur ---------- */
+const PRESETS = ['#7b2ff7','#e11d48','#f97316','#0ea5e9','#10b981','#8b5cf6','#f43f5e','#14b8a6','#6366f1','#d946ef','#84cc16','#334155'];
+let HSL = {h: 262, s: 72, l: 56};
+const hex2 = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+function hsl2hex(h, sa, li) {
+  sa /= 100; li /= 100;
+  const k = n => (n + h / 30) % 12, a = sa * Math.min(li, 1 - li);
+  const f = n => 255 * (li - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))));
+  return '#' + hex2(f(0)) + hex2(f(8)) + hex2(f(4));
+}
+function hex2hsl(x) {
+  const n = parseInt(x.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, li = (mx + mn) / 2;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return {h: h * 60, s: (d ? d / (1 - Math.abs(2 * li - 1)) : 0) * 100, l: li * 100};
+}
+function drawColor() {
+  const {h, s: sa, l: li} = HSL, hx = hsl2hex(h, sa, li), ink = lum(hx) > .42 ? '#16141a' : '#ffffff';
+  $('railH').style.background = 'linear-gradient(90deg,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%)';
+  $('railS').style.background = `linear-gradient(90deg,${hsl2hex(h, 0, li)},${hsl2hex(h, 100, li)})`;
+  $('railL').style.background = `linear-gradient(90deg,#000,${hsl2hex(h, sa, 50)},#fff)`;
+  const put = (id, f, v) => { const r = $(id); r.querySelector('i').style.left = (f * 100) + '%'; r.setAttribute('aria-valuenow', Math.round(v)); };
+  put('railH', h / 360, h); put('railS', sa / 100, sa); put('railL', li / 100, li);
+  const pv = $('cprev');
+  pv.style.background = hx; pv.style.color = ink;
+  $('cav').style.background = ink; $('cav').style.color = hx;
+  $('cav').textContent = initials(S.n);
+  $('chex').textContent = hx.toUpperCase();
+  $('chex').style.background = ink === '#16141a' ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.18)';
+  return hx;
+}
+function pushColor(enregistre) {
+  S.c = drawColor(); applyColor();
+  enregistre ? save() : soon();
+}
+function bindRail(id, max, set) {
+  const el = $(id);
+  const at = e => {
+    const r = el.getBoundingClientRect();
+    set(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * max);
+    pushColor(false);
+  };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); at(e); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) at(e); });
+  el.addEventListener('pointerup', () => save());
+  el.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    e.preventDefault();
+    const cur = +el.getAttribute('aria-valuenow');
+    set(Math.min(max, Math.max(0, cur + d * (max > 100 ? 4 : 2))));
+    pushColor(true);
+  });
+}
+bindRail('railH', 360, v => HSL.h = v);
+bindRail('railS', 100, v => HSL.s = v);
+bindRail('railL', 100, v => HSL.l = v);
+$('cpre').innerHTML = PRESETS.map(c => `<button style="background:${c}" data-p="${c}" aria-label="Couleur ${c}"></button>`).join('');
+$('cpre').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  HSL = hex2hsl(b.dataset.p); pushColor(true);
+});
+function openColor() {
+  /* on reprend la couleur perso si elle existe ; sinon on part d'une teinte vive,
+     car rouvrir sur le noir de base ne laisse rien voir quand on bouge la teinte */
+  HSL = hex2hsl(isHex(S.c) ? S.c : '#7b2ff7');
+  drawColor();
+  $('veil').classList.add('on'); $('csheet').classList.add('on');
+}
+$('cOk').addEventListener('click', () => { save(); shutSheets(); });
+
 /* ---------- partager ailleurs ---------- */
 const shareMsg = () => (clean(S.n) ? clean(S.n) + ' — ma carte de contacts' : 'Ma carte de contacts');
 const SHARE = [
@@ -3129,9 +3236,12 @@ $('rows').addEventListener('click', e => {
   b.closest('.row').classList.add('out');
   setTimeout(() => { S.l.splice(+b.dataset.del, 1); drawTiles(); drawRows(); drawCard(true); save(); }, 260);
 });
-$('sw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; S.c = +b.dataset.c; applyColor(); save(); });
-$('sw').addEventListener('input', e => { if (e.target.id !== 'swPick') return; S.c = e.target.value.toLowerCase(); applyColor(); soon(); });
-$('skins').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === skin()) return; S.s = b.dataset.s; applySkin(); burst(b); save(); });
+$('sw').addEventListener('click', e => {
+  if (e.target.closest('#swc')) { openColor(); return; }
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  S.c = +b.dataset.c; applyColor(); save();
+});
+$('skins').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === skin()) return; S.s = b.dataset.s; applySkin(); save(); });
 $('demoBtn').addEventListener('click', e => {
   S = JSON.parse(JSON.stringify(SAMPLE));
   Object.entries(F).forEach(([id, k]) => $(id).value = S[k] || '');
@@ -3190,18 +3300,45 @@ miniWatch.observe($('stage'));
 /* app installable et hors ligne une fois en ligne (refusé dans l'aperçu Claude) */
 if ('serviceWorker' in navigator && !window.claude) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
+/* ---------- clair ou sombre ---------- */
+const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.1M12 19.3v2.1M4.4 4.4l1.5 1.5M18.1 18.1l1.5 1.5M2.6 12h2.1M19.3 12h2.1M4.4 19.6l1.5-1.5M18.1 5.9l1.5-1.5"/></svg>';
+const MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>';
+const sysDark = () => matchMedia('(prefers-color-scheme:dark)').matches;
+const themeSaved = () => { try { const t = localStorage.getItem('poche-theme'); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return null; } };
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('thmBtn').innerHTML = t === 'dark' ? SUN : MOON;
+  $('thmBtn').setAttribute('aria-label', t === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre');
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.setAttribute('content', t === 'dark' ? '#121014' : '#ffffff');
+}
+applyTheme(themeSaved() || (sysDark() ? 'dark' : 'light'));
+$('thmBtn').addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('poche-theme', t); } catch (e) {}
+  applyTheme(t); toast(t === 'dark' ? 'Thème sombre' : 'Thème clair');
+});
+/* tant que personne n'a choisi, on suit le réglage du téléphone */
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', e => { if (!themeSaved()) applyTheme(e.matches ? 'dark' : 'light'); });
+
 /* ---------- installer l'app ---------- */
 const UA = navigator.userAgent;
 const isIOS = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|Snapchat|TikTok|musical_ly|Twitter/i.test(UA);
 const isSafari = isIOS && /Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA);
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/* une fois posée sur l'écran d'accueil, elle doit se tenir comme une app : pas de zoom ni de loupe */
+if (installed()) {
+  document.documentElement.classList.add('pwa');
+  $('vp').setAttribute('content', 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+  addEventListener('gesturestart', e => e.preventDefault());
+}
 let deferred = null;
 const later = () => { try { return Date.now() < +(localStorage.getItem('poche-install-later') || 0); } catch (e) { return false; } };
 const canShow = () => !installed() && !document.body.classList.contains('solo');
 function showInstall() {
   if (!canShow()) return;
-  $('instBtn').hidden = false; $('saved').hidden = true; $('infoInstall').hidden = false;
+  $('instBtn').hidden = false; $('infoInstall').hidden = false;
   if (!later()) setTimeout(() => { if (canShow()) $('ib').classList.add('on'); }, 2500);
 }
 function hideBanner(snooze) {
@@ -3242,7 +3379,7 @@ async function install() {
   guide();
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; showInstall(); });
-addEventListener('appinstalled', () => { deferred = null; hideBanner(false); $('instBtn').hidden = true; $('infoInstall').hidden = true; $('saved').hidden = false; toast('Poche est sur ton écran d\'accueil'); });
+addEventListener('appinstalled', () => { deferred = null; hideBanner(false); $('instBtn').hidden = true; $('infoInstall').hidden = true; toast('Poche est sur ton écran d\'accueil'); });
 $('instBtn').addEventListener('click', install);
 $('ibGo').addEventListener('click', install);
 $('infoInstall').addEventListener('click', install);
